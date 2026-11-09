@@ -537,6 +537,17 @@ footer a{color:var(--muted)}
         const pressure = /\b(today|now|immediately|asap|within \d+\s*(hours?|hrs?|days?)|expires?|expir\w+|suspend\w*|locked|lose|losing|stop|failed|could not|unable|avoid|release|final notice|to complete|to view it|to keep)\b/i.test(t2);
         return link && act && pressure;
       })(),
+      // W48: advance-fee / release-fee lure: a small fee stands between you and a parcel, prize, grant, refund or loan, paid at a link or by e-Transfer / gift card / crypto.
+      feeLure: (() => {
+        if (/\b(was|were|has been|already) paid\b|\breceipt\b|no action (is )?needed/i.test(text)) return false;
+        const fee = /\b(fee|duty|duties|charge)\b/i.test(text);
+        const hook = /\b(prize|winner|won|drawn|grant|relief payment|refund|loan|approved|selected|release|claim|redeliver\w*|delivery (failed|attempt)|on hold|customs hold|parcel|package)\b/i.test(text);
+        const ask = /\b(pay|send|settle|must be paid|is (required|needed)|needed to|required to|owed|unpaid)\b/i.test(text);
+        const link = /\b(https?:\/\/|www\.)|\b[a-z0-9-]+\.(com|net|org|info|xyz|top|online|site|app|io|co)\b|\b[a-z0-9-]+\.example\.invalid\b/i.test(text.replace(/\b(canada\.ca|canadapost\.ca|interac\.ca)\b/ig, ''));
+        const channel = /\b(e-?transfer|gift ?cards?|bitcoin|crypto\w*|wire)\b/i.test(text);
+        const pressure = /\b(today|now|immediately|asap|within \d+\s*(hours?|hrs?|days?)|or (it|the package|the parcel) (will be )?return\w*|returns? to sender|to (release|claim|deposit|schedule))\b/i.test(text);
+        return fee && hook && ask && (link || channel) && (pressure || link);
+      })(),
       urgency: anyMatch(P.urgency, text),
       authority: P.authority.test(text),
       opener: P.opener.test(text),
@@ -597,6 +608,15 @@ footer a{color:var(--muted)}
         title: 'Fake sign-in request',
         reason: 'This rushes you to sign in or type a password, card or ID detail at a link. That is how fake bank, health and email messages steal logins.',
         whatToDo: 'Don\u2019t click. Open the app or type the real website address yourself to check.',
+        checklist: verify, policyLine: lines.payment || '', findings: [], fixable: false
+      };
+    }
+    if (f.feeLure) {
+      return {
+        signal: 'stop', moment: 'payment', ruleIds: ['pay-fee-lure'], hash: h,
+        title: 'Pay-a-small-fee lure',
+        reason: 'This says a parcel, prize, grant, refund or loan is waiting and asks you to pay a fee first' + ' at a link or by e-Transfer, gift card or crypto. Real couriers, the CRA and grant programs don\u2019t work that way.',
+        whatToDo: 'Don\u2019t pay or click. Check the courier, the CRA or the program yourself using its real website or phone number.',
         checklist: verify, policyLine: lines.payment || '', findings: [], fixable: false
       };
     }
