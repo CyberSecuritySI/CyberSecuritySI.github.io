@@ -548,6 +548,14 @@ footer a{color:var(--muted)}
         const pressure = /\b(today|now|immediately|asap|within \d+\s*(hours?|hrs?|days?)|or (it|the package|the parcel) (will be )?return\w*|returns? to sender|to (release|claim|deposit|schedule))\b/i.test(text);
         return fee && hook && ask && (link || channel) && (pressure || link);
       })(),
+      // W49: untraceable-payment demand: pay / refund / "protect your money" with gift cards or crypto, plus a threat, refund or rush hook.
+      untraceable: (() => {
+        const ask = /\b(pay|send|refund|return|buy|purchase|settle|deposit|transfer|load)\b[^.?!]{0,80}\b(gift ?cards?|(itunes|apple|google play|steam|amazon|visa|ebay|sephora|best buy)\s+(gift\s+)?cards?|bitcoin|btc|crypto\w*)\b/i;
+        const guard = /\b(never|don'?t|do not|does not allow|not allowed|no longer accept|receipts?)\b/i;
+        const hit = sentences(text).some((s) => !NEGATED.test(s) && !guard.test(s) && ask.test(s));
+        const hook = /\b(overpa\w+|instead of|by mistake|accidentally|refund|the (extra|difference)|fraud\w*|criminal|investigation|laundering|suspend\w*|arrest|warrant|disconnect\w*|cut off|will be cut|penalt\w+|fine|frozen|locked|protect your|secure your|keep (them|it|your \w+) safe|within \d+\s*(minutes?|mins?|hours?|hrs?)|final notice|immediately|right away)\b/i.test(text);
+        return hit && hook;
+      })(),
       urgency: anyMatch(P.urgency, text),
       authority: P.authority.test(text),
       opener: P.opener.test(text),
@@ -617,6 +625,15 @@ footer a{color:var(--muted)}
         title: 'Pay-a-small-fee lure',
         reason: 'This says a parcel, prize, grant, refund or loan is waiting and asks you to pay a fee first' + ' at a link or by e-Transfer, gift card or crypto. Real couriers, the CRA and grant programs don\u2019t work that way.',
         whatToDo: 'Don\u2019t pay or click. Check the courier, the CRA or the program yourself using its real website or phone number.',
+        checklist: verify, policyLine: lines.payment || '', findings: [], fixable: false
+      };
+    }
+    if (f.untraceable) {
+      return {
+        signal: 'stop', moment: 'payment', ruleIds: ['pay-untraceable'], hash: h,
+        title: 'Gift card or crypto payment demand',
+        reason: 'This asks you to pay, refund or \u201cprotect\u201d money with gift cards or crypto, with a threat, a mistake or a rush. Real businesses, utilities, banks and government never ask for that, and the money can\u2019t be traced or returned.',
+        whatToDo: 'Don\u2019t buy or send anything. Check the account yourself using a number or website you already trust.',
         checklist: verify, policyLine: lines.payment || '', findings: [], fixable: false
       };
     }
