@@ -556,6 +556,15 @@ footer a{color:var(--muted)}
         const hook = /\b(overpa\w+|instead of|by mistake|accidentally|refund|the (extra|difference)|fraud\w*|criminal|investigation|laundering|suspend\w*|arrest|warrant|disconnect\w*|cut off|will be cut|penalt\w+|fine|frozen|locked|protect your|secure your|keep (them|it|your \w+) safe|within \d+\s*(minutes?|mins?|hours?|hrs?)|final notice|immediately|right away)\b/i.test(text);
         return hit && hook;
       })(),
+      // W50: credential request: asks you to hand over a password / PIN / card security code (or a card number with one)
+      // by reply, text, phone, email or at a link. Sentence-level; skips "we will never ask" warnings and Wi-Fi/meeting passwords.
+      credRequest: (() => {
+        const ask = /\b(reply|respond|send|text|e-?mail|give|tell|provide|confirm\w*|verify\w*|share|read)\b[^.?!]{0,100}\b(password|passcode|pin|cvv|cvc|security code)\b/i;
+        const skip = /\b(wi-?fi|guest network|zoom|teams meeting|webinar|door code|alarm|forgot password|reset)\b/i;
+        const hit = sentences(text).some((s) => !NEGATED.test(s) && !OTP.warnOnly.test(s) && !skip.test(s) && ask.test(s));
+        const ctx = /\b(bank\w*|account|fraud\w*|security|suspicious|unusual|locked|suspend\w*|clos(e|ed|ing)|restrict\w*|restore|unlock|identity|payroll|deposit|transfer|card|login|sign[- ]?in)\b/i.test(text);
+        return hit && ctx;
+      })(),
       urgency: anyMatch(P.urgency, text),
       authority: P.authority.test(text),
       opener: P.opener.test(text),
@@ -616,6 +625,15 @@ footer a{color:var(--muted)}
         title: 'Fake sign-in request',
         reason: 'This rushes you to sign in or type a password, card or ID detail at a link. That is how fake bank, health and email messages steal logins.',
         whatToDo: 'Don\u2019t click. Open the app or type the real website address yourself to check.',
+        checklist: verify, policyLine: lines.payment || '', findings: [], fixable: false
+      };
+    }
+    if (f.credRequest) {
+      return {
+        signal: 'stop', moment: 'payment', ruleIds: ['pay-cred-request'], hash: h,
+        title: 'Request for your password or PIN',
+        reason: 'This asks you to send a password, PIN or card security code by reply, text, phone or at a link. Banks, payroll and support teams never ask for those.',
+        whatToDo: 'Don\u2019t reply or share anything. Call your bank or the sender on a number you already trust, like the one on the back of your card.',
         checklist: verify, policyLine: lines.payment || '', findings: [], fixable: false
       };
     }
