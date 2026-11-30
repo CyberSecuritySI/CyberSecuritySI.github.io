@@ -565,6 +565,25 @@ footer a{color:var(--muted)}
         const ctx = /\b(bank\w*|account|fraud\w*|security|suspicious|unusual|locked|suspend\w*|clos(e|ed|ing)|restrict\w*|restore|unlock|identity|payroll|deposit|transfer|card|login|sign[- ]?in)\b/i.test(text);
         return hit && ctx;
       })(),
+      // W51: payee / rent redirect: "send rent / fees / invoice payments by e-Transfer to <new address>" with a change cue
+      // (new, changed, switched, instead of, from now on, starting today, bank having issues). Sentence-level; skips
+      // "same address as always", "unchanged", "was deposited" and non-money redirects (timesheets, receipts, leases).
+      payeeRedirect: (() => {
+        if (/\b(same (e-?transfer )?(address|email|account) as (always|usual|before)|(?<!instead of (the |our |my |your )?)usual (address|e-?transfer address)|(payment|banking) (details|methods?) (are|is|stay|remain) unchanged|how we pay\b[^.?!]{0,30}\bunchanged)\b/i.test(text)) return false;
+        const ss = sentences(text);
+        const dest = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|\bnew (e-?transfer )?(address|email|account)\b/i;
+        const send = /\b(send|pay|e-?transfer|remit|deposit|make (all |the |your )?(future )?payments?|payments?|fees|rent|dues)\b[^.?!]{0,80}\b(to|go to|at)\b/i;
+        const money = /\b(rent|fees?|dues|invoice|payments?|e-?transfer|deposit|\$\s?\d|premium|bill)\b/i;
+        const change = /\b(new|changed|switched|instead of|no longer|stop using|from now on|starting (today|this|next|now)|effective (today|immediately|now)|different|updated?|having (issues|problems|trouble)|(don'?t|do not) use the old|old (one|address|account))\b/i;
+        const done = /\b(was|were|has been|have been) (deposited|sent|received)\b|\bi sent\b/i;
+        for (let i = 0; i < ss.length; i++) {
+          const s = ss[i];
+          if (NEGATED.test(s) || done.test(s) || !dest.test(s) || !send.test(s) || !money.test(s)) continue;
+          const win = (ss[i - 1] || '') + ' ' + s + ' ' + (ss[i + 1] || '');
+          if (change.test(win)) return true;
+        }
+        return false;
+      })(),
       urgency: anyMatch(P.urgency, text),
       authority: P.authority.test(text),
       opener: P.opener.test(text),
@@ -599,6 +618,16 @@ footer a{color:var(--muted)}
         checklist: verify,
         policyLine: lines.payment || '',
         findings: [], fixable: false
+      };
+    }
+    if (f.payeeRedirect) {
+      const quiet = f.secrecy || f.urgency || /\b(don'?t|do not|no need to)\s+(call|phone|contact|mention|tell)\b|\b(can'?t|cannot) take calls\b|\bphones? (are|is) down\b/i.test(text);
+      return {
+        signal: quiet ? 'stop' : 'caution', moment: 'payment', ruleIds: ['pay-payee-redirect'], hash: h,
+        title: 'Payment redirect: check before you pay',
+        reason: 'This asks you to send rent, fees or invoice payments to a new e-Transfer address or account' + (quiet ? ', and it rushes you or asks you not to call or tell anyone' : '') + '. Scammers copy landlords, managers and suppliers to redirect payments.',
+        whatToDo: 'Don\u2019t pay the new address yet. Call the person or office on a number you already have and confirm the change.',
+        checklist: verify, policyLine: lines.payment || '', findings: [], fixable: false
       };
     }
     if (f.govThreat || f.cryptoAtm) {
