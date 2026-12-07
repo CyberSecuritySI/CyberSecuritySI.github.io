@@ -584,6 +584,17 @@ footer a{color:var(--muted)}
         }
         return false;
       })(),
+      // W52: account / service / licence suspension + pay-now link: "suspended / shut off / disconnected / struck off /
+      // cancelled" + a pay, renew or restore ask + a short deadline (hours, today, now) + a link. Skips paid / no-action /
+      // pre-authorized / usual-method notices and planned outages.
+      suspendPay: (() => {
+        if (/\b(was|were|has been|have been|already) (paid|received)\b|\bno action (is )?needed\b|\bpre-?authori[sz]ed\b|\busual (method|process)\b|\bplanned outage\b|\bthank you for your payment\b/i.test(text)) return false;
+        const threat = /\b(suspend\w*|shut[- ]?off|disconnect\w*|struck off|deactivat\w*|terminat\w*|cut off|revoked|(will be|be|been) cancell?ed|dissolv\w*)\b/i.test(text);
+        const ask = /\b(pay|payment|settle|renew\w*|reinstat\w*|restore|overdue|past[- ]due|unpaid|outstanding)\b/i.test(text);
+        const deadline = /\b(within \d+\s*(minutes?|mins?|hours?|hrs?)|in \d+\s*(minutes?|mins?|hours?|hrs?)|today|tonight|now|immediately|right away|asap)\b/i.test(text);
+        const link = /\b(https?:\/\/|www\.)|\b[a-z0-9-]+\.(com|net|org|info|xyz|top|online|site|app|io|co)\b|\b[a-z0-9-]+\.example\.invalid\b/i.test(text.replace(/\b(canada\.ca|alberta\.ca|interac\.ca)\b/ig, ''));
+        return threat && ask && deadline && link;
+      })(),
       urgency: anyMatch(P.urgency, text),
       authority: P.authority.test(text),
       opener: P.opener.test(text),
@@ -672,6 +683,15 @@ footer a{color:var(--muted)}
         title: 'Pay-a-small-fee lure',
         reason: 'This says a parcel, prize, grant, refund or loan is waiting and asks you to pay a fee first' + ' at a link or by e-Transfer, gift card or crypto. Real couriers, the CRA and grant programs don\u2019t work that way.',
         whatToDo: 'Don\u2019t pay or click. Check the courier, the CRA or the program yourself using its real website or phone number.',
+        checklist: verify, policyLine: lines.payment || '', findings: [], fixable: false
+      };
+    }
+    if (f.suspendPay) {
+      return {
+        signal: 'stop', moment: 'payment', ruleIds: ['pay-suspend-link'], hash: h,
+        title: 'Suspended account: pay-now link',
+        reason: 'This says an account, service or licence is suspended or about to be cut off and rushes you to pay at a link within hours. Utilities, WCB, the CRA and licensing offices send notices with normal due dates, not pay-now links.',
+        whatToDo: 'Don\u2019t click or pay. Sign in to the account yourself or call the number on an old bill or the agency\u2019s real website.',
         checklist: verify, policyLine: lines.payment || '', findings: [], fixable: false
       };
     }
