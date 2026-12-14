@@ -484,7 +484,8 @@ footer a{color:var(--muted)}
 
   // W44: someone asking YOU to hand over a sign-in / verification code (account-takeover favour).
   const OTP = {
-    ask: /\bread (it|them) (back|out)\b|\b(send|forward|read|tell|give|text|share|pass|screenshot)\b(\s+(me|us|it|over|along|back))?\b.{0,40}\b(code|passcode|pin|otp|number|digits)\b|\bwhat(?:'s| is| was)\s+the\b.{0,30}\b(code|passcode|number|digits|pin)\b/i,
+    // W53: "reply / respond / text back with the 6-digit code we just sent you" is also a hand-over ask
+    ask: /\bread (it|them) (back|out)\b|\b(reply|respond|answer|text|message)(\s+back)?\s+(to (this|the) (message|text|email)\s+)?(with|using)\b.{0,40}\b(code|passcode|pin|otp|digits)\b|\b(send|forward|read|tell|give|text|share|pass|screenshot)\b(\s+(me|us|it|over|along|back))?\b.{0,40}\b(code|passcode|pin|otp|number|digits)\b|\bwhat(?:'s| is| was)\s+the\b.{0,30}\b(code|passcode|number|digits|pin)\b/i,
     // v2: the thing asked for must be an auth code, not any "number"/"code"
     authCode: /\b(verification|verify|security|one[- ]time|2fa|mfa|otp|log ?in|sign[- ]?in|authenticat\w*|auth)\s+(code|passcode|pin|number)\b|\b(one[- ]time\s+)?passcode\b(?!\s+for\s+(the\s+)?(zoom|meeting|call|webinar))|\botp\b|\bcode\b[^.?!]{0,40}\b(authenticator|sms)\b/i,
     digitCode: /\b([46]|four|six)[- ]digit\s+(code|number|pin)\b|\bcode\b/i,
