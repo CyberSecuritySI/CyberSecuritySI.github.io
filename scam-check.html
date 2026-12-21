@@ -526,9 +526,17 @@ footer a{color:var(--muted)}
         && /\b(arrest|warrant|suspended|legal action|deport\w*|jail|police will)\b/i.test(text)
         && /\b(bitcoin|crypto\w*|btc|gift ?cards?|wire|e-?transfer|pay|payment)\b/i.test(text),
       cryptoAtm: /\b(bitcoin|crypto(currency)?)\s+(atm|machine|kiosk)\b|\b(pay|deposit|send)\b.{0,40}\b(in|by|with|via)\s+(bitcoin|crypto)\b/i.test(text),
-      interacLure: /\b(interac|e-?transfer)\b/i.test(text) && /\b(deposit|accept|claim|click)\b/i.test(text)
-        && /\b(within \d+\s*(hours?|hrs?|days?)|expires?|before it expires|or it will be (cancelled|returned))\b/i.test(text)
-        && /\b(https?:\/\/|www\.)|\b[a-z0-9-]+\.(?!ca\b)[a-z]{2,}(\.[a-z]{2,})?\b|\b[a-z0-9-]+\.example\.invalid\b/i.test(text.replace(/\binterac\.ca\b/ig, '')),
+      // W54: fake Interac e-Transfer deposit/claim link (with expiry OR waiting-funds/deposit-here cue; skips auto-deposit, warnings, and real interac.ca URLs)
+      interacLure: (() => {
+        if (/\b(automatically deposited|auto[- ]?deposited|has been deposited|was deposited|no action (is )?(required|needed)|never click|always open your bank)\b/i.test(text)) return false;
+        if (!/\b(interac|e-?transfer)\b/i.test(text) || !/\b(deposit\w*|accept|claim|collect|click)\b/i.test(text)) return false;
+        const t2 = text
+          .replace(/\b(?:https?:\/\/)?(?:www\.)?(?:[a-z0-9-]+\.)*interac\.ca\b[^\s]*/ig, '')
+          .replace(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/ig, '');
+        const link = /\b(https?:\/\/|www\.)|\b[a-z0-9-]+\.(com|net|org|info|xyz|top|online|site|app|io|co|biz|me|cc|ca)\b|\b[a-z0-9-]+\.example\.invalid\b/i.test(t2);
+        const cue = /\b(within \d+\s*(hours?|hrs?|days?)|expires?|before it expires|or it will be (cancelled|returned)|you (have )?received|deposit (your )?funds|deposit waiting|waiting (to be )?deposit\w*|ready to (be )?deposit\w*|click (here )?to deposit|to deposit (it|your)|transfer (is )?ready|funds (are )?waiting|\$\s?\d[\d,]*(?:\.\d{2})?)\b/i.test(text);
+        return link && cue;
+      })(),
       secrecy: anyMatch(P.secrecy, text),
       // W47: credential-harvest lure: asks you to sign in / re-enter / confirm a login, card, banking or ID detail AT A LINK, with pressure.
       credHarvest: (() => {
@@ -1214,7 +1222,6 @@ footer a{color:var(--muted)}
   }
   return { VERSION, API, check, checkDeep, scrub, rules: R };
 });
-
 </script>
 <script>
 
