@@ -299,16 +299,22 @@ footer a{color:var(--muted)}
    * opts.siteName: e.g. 'ChatGPT'
    * opts.approvedSite: boolean (office-approved AI tool → only never-ever items warn)
    */
-  // W46: a real-looking password typed inline ("password is X", "pass = X", "login is admin / X").
+  // W46 + W55: a real-looking password typed inline ("password is X", "password X",
+  // "login is admin / password X", "login admin / X") or a physical alarm/keypad/safe/lockbox code.
   function findPasswords(text) {
     const out = [];
-    const re = /\b(?:password|passwd|pwd|pass|passcode|login|log-?in|credentials?)\b(?:\s+(?:is|was|=|:)|\s*[:=])\s*(?:[A-Za-z0-9._@-]{2,30}\s*\/\s*)?([^\s,;'"]{6,64})/gi;
+    const re = /\b(?:(?:password|passwd|pwd|passcode)\b(?:\s+(?:is|was|=|:)|\s*[:=]|\s+)|(?:pass|login|log-?in|credentials?)\b(?:\s+(?:is|was|=|:)|\s*[:=])\s*(?:[A-Za-z0-9._@-]{2,30}\s*\/\s*(?:(?:password|passwd|pwd|pass)\b(?:\s+(?:is|was|=|:)|\s*[:=]|\s+))?)?)\s*([^\s,;'"]{6,64})/gi;
     let m;
     while ((m = re.exec(text))) {
       const tok = m[1].replace(/[.!?]+$/, '');
       const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(tok)).length;
       if (tok.length < 6 || classes < 3 || /^(https?:|www\.)/i.test(tok)) continue;
       out.push({ type: 'password', label: 'a password', display: 'password', raw: tok, digits: tok, strong: true });
+    }
+    const codeRe = /\b(?:alarm|keypad|lockbox|safe|gate|door|building|entry|storage)\s+(?:code|pin)\b(?:\s+(?:for|at|to)\s+(?:the\s+)?[a-z0-9 -]{2,35})?(?:\s+(?:is|was|=|:)|\s*[:=]|\s+)\s*#?(\d{4,8})\b/gi;
+    while ((m = codeRe.exec(text))) {
+      const tok = m[1];
+      out.push({ type: 'password', label: 'a security code', display: 'security code', raw: tok, digits: tok, strong: true });
     }
     return out;
   }
